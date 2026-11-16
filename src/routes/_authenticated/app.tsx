@@ -59,6 +59,7 @@ import {
   type Diagrama,
   type LinhaLegenda,
 } from "@/lib/legendas";
+import { sincronizarDiagrama } from "@/lib/deteccao-orgao";
 import type { TemplateDocx } from "@/lib/relatorio-docx";
 import {
   type Amostra,
@@ -219,7 +220,18 @@ function AppPage() {
     patch: Partial<Amostra>,
   ) =>
     setAmostras((lista) =>
-      lista.map((a) => (a.id === id ? { ...a, ...patch } : a)),
+      lista.map((a) => {
+        if (a.id !== id) return a;
+        const novo = { ...a, ...patch };
+        if (!("diagrama" in patch) && ("legenda" in patch || "texto" in patch)) {
+          novo.diagrama = sincronizarDiagrama(
+            novo.texto ?? "",
+            novo.legenda ?? [],
+            novo.diagrama ?? null,
+          );
+        }
+        return novo;
+      }),
     );
 
   const adicionarAmostra = () => {
@@ -616,7 +628,10 @@ function AppPage() {
               ? base.resumo
               : { ...resumoVazio() },
           legenda: i === 0 ? base.legenda : [],
-          diagrama: i === 0 ? base.diagrama : null,
+          diagrama:
+            i === 0
+              ? base.diagrama
+              : sincronizarDiagrama(b.texto, [], null),
         }));
 
         return [
