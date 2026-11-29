@@ -209,5 +209,7 @@ describe("formato C + ano", () => {
     expect(normalizarNumeroAnalise("26H0001", 2026)).toBe("C26H0001");
     expect(normalizarNumeroAnalise("CH0001", 2026)).toBe("C26H0001");
     expect(normalizarNumeroAnalise("C26H0001", 2026)).toBe("C26H0001");
+    expect(normalizarNumeroAnalise("H0001", 2026)).toBe("C26H0001");
+    expect(normalizarNumeroAnalise("C260001", 2026)).toBe("C26H0001");
   });
 });

@@ -277,7 +277,7 @@ const numeroDe = (palavra: string | undefined): number | undefined => {
  * "dê eme pê traço zero zero um"            → "DMP-001"
  */
 /**
- * As análises são "C" + ano com dois dígitos + resto (ex.: C26H0001).
+ * As análises são "C" + ano (2 dígitos) + "H" + número (ex.: C26H0001).
  * Corrige o "C" mal ouvido e acrescenta o que faltar.
  */
 export function normalizarNumeroAnalise(
@@ -287,8 +287,13 @@ export function normalizarNumeroAnalise(
   const aa = String(ano % 100).padStart(2, "0");
   let v = valor.toUpperCase().replace(/^(?:SE|CE|SÊ|SÉ|CÊ|SI|S)(?=\d)/, "C");
   if (!v) return v;
-  if (/^\d/.test(v)) v = (v.startsWith(aa) ? "C" : `C${aa}`) + v;
-  else if (/^C(?!\d{2})/.test(v)) v = `C${aa}` + v.slice(1);
+  // Sem C nem ano: "H0001" ou "0001".
+  if (/^H?\d/.test(v) && !/^\d{2}H/.test(v) && !/^C/.test(v)) v = `C${aa}H` + v.replace(/^H/, "");
+  if (/^\d{2}H/.test(v)) v = "C" + v;
+  // C sem ano: "CH0001".
+  if (/^CH?\d/.test(v) && !/^C\d{2}H/.test(v) && !/^C\d{2}\d/.test(v)) v = `C${aa}H` + v.slice(1).replace(/^H/, "");
+  // C + ano sem H: "C260001".
+  v = v.replace(/^C(\d{2})(?=\d)/, "C$1H");
   return v;
 }
 
