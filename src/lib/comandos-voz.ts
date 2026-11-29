@@ -276,6 +276,22 @@ const numeroDe = (palavra: string | undefined): number | undefined => {
  * "á vinte e cinco zero zero um"            → "A25001"
  * "dê eme pê traço zero zero um"            → "DMP-001"
  */
+/**
+ * As análises são "C" + ano com dois dígitos + resto (ex.: C26H0001).
+ * Corrige o "C" mal ouvido e acrescenta o que faltar.
+ */
+export function normalizarNumeroAnalise(
+  valor: string,
+  ano: number = new Date().getFullYear(),
+): string {
+  const aa = String(ano % 100).padStart(2, "0");
+  let v = valor.toUpperCase().replace(/^(?:SE|CE|SÊ|SÉ|CÊ|SI|S)(?=\d)/, "C");
+  if (!v) return v;
+  if (/^\d/.test(v)) v = (v.startsWith(aa) ? "C" : `C${aa}`) + v;
+  else if (/^C(?!\d{2})/.test(v)) v = `C${aa}` + v.slice(1);
+  return v;
+}
+
 function juntarCodigo(texto: string): string {
   const partes = texto.split(" ").filter(Boolean);
 
@@ -619,7 +635,7 @@ export function interpretarComando(texto: string): Comando | null {
     /^(?:(?:numero|n|numero de|codigo|codigo de|referencia|referencia de)\s+)?(?:da\s+|de\s+|do\s+)?analise(?:\s+numero)?\s+(.+)$/,
   );
   if (analise?.[1]) {
-    const valor = juntarCodigo(analise[1]);
+    const valor = normalizarNumeroAnalise(juntarCodigo(analise[1]));
     if (valor) return { tipo: "analise", valor };
   }
 
@@ -716,7 +732,7 @@ export const LISTA_COMANDOS: { dizer: string; faz: string }[] = [
   { dizer: "Comando, terminar sessão", faz: "Sai da conta (confirmar)" },
   { dizer: "Comando, resumo técnico", faz: "Preenche o resumo passo a passo" },
   { dizer: "3 fragmentos · 2 blocos · seccionado · inclusão total", faz: "Atalhos do resumo" },
-  { dizer: "Sem gravar: análise DMP 3057, exportar, otimizar, copiar…", faz: "Funcionam sem dizer «Comando»" },
+  { dizer: "Sem gravar: análise C26H0001, exportar, otimizar, copiar…", faz: "Funcionam sem dizer «Comando»" },
   { dizer: "Comando, ajuda", faz: "Mostra esta lista" },
 ];
 

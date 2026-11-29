@@ -201,3 +201,13 @@ _d("activação ditar", () => {
     _e(_ext("Ditar, bloco um margem proximal")).toBe("bloco um margem proximal");
   });
 });
+
+import { normalizarNumeroAnalise } from "./comandos-voz";
+describe("formato C + ano", () => {
+  it("corrige e completa o número", () => {
+    expect(normalizarNumeroAnalise("SE26H0001", 2026)).toBe("C26H0001");
+    expect(normalizarNumeroAnalise("26H0001", 2026)).toBe("C26H0001");
+    expect(normalizarNumeroAnalise("CH0001", 2026)).toBe("C26H0001");
+    expect(normalizarNumeroAnalise("C26H0001", 2026)).toBe("C26H0001");
+  });
+});
