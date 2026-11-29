@@ -277,7 +277,28 @@ const numeroDe = (palavra: string | undefined): number | undefined => {
  * "dê eme pê traço zero zero um"            → "DMP-001"
  */
 /**
+ * Prefixo fixo do n.º da análise: "C" + ano (2 dígitos) + "H".
+ * É posto automaticamente; o patologista só dita o número.
+ */
+export function prefixoAnalise(
+  ano: number = new Date().getFullYear(),
+): string {
+  return `C${String(ano % 100).padStart(2, "0")}H`;
+}
+
+/**
+ * A parte que se dita: o número, sem o prefixo C + ano + H.
+ * "C26H0001" → "0001"   |   "0001" → "0001"
+ */
+export function soNumeroAnalise(valor: string): string {
+  const v = valor.toUpperCase().replace(/\s/g, "");
+  const m = v.match(/^C\d{2}H(.*)$/);
+  return m?.[1] ?? v;
+}
+
+/**
  * As análises são "C" + ano (2 dígitos) + "H" + número (ex.: C26H0001).
+ * Basta dizer o número: o resto é acrescentado.
  * Corrige o "C" mal ouvido e acrescenta o que faltar.
  */
 export function normalizarNumeroAnalise(
@@ -737,7 +758,7 @@ export const LISTA_COMANDOS: { dizer: string; faz: string }[] = [
   { dizer: "Comando, terminar sessão", faz: "Sai da conta (confirmar)" },
   { dizer: "Comando, resumo técnico", faz: "Preenche o resumo passo a passo" },
   { dizer: "3 fragmentos · 2 blocos · seccionado · inclusão total", faz: "Atalhos do resumo" },
-  { dizer: "Sem gravar: análise C26H0001, exportar, otimizar, copiar…", faz: "Funcionam sem dizer «Comando»" },
+  { dizer: "Sem gravar: análise 0001, exportar, otimizar, copiar…", faz: "Funcionam sem dizer «Comando»" },
   { dizer: "Comando, ajuda", faz: "Mostra esta lista" },
 ];
 

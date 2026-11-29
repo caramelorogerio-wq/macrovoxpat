@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { prefixoAnalise, soNumeroAnalise } from "@/lib/comandos-voz";
 
 type Props = {
   valor: string;
@@ -14,8 +15,27 @@ type Props = {
 const limpar = (valor: string) =>
   valor.replace(/[\u0000-\u001f]/g, "").trim();
 
+/**
+ * Só o número se dita ou escreve: o prefixo C + ano + H é automático.
+ * Um código completo (por exemplo lido do código de barras) mantém-se tal e qual.
+ */
+function compor(prefixo: string, bruto: string): string {
+  const v = limpar(bruto).toUpperCase();
+
+  if (!v) return "";
+  if (/^C\d{2}H/.test(v)) return v;
+  if (/^[\d\s]+$/.test(v)) return prefixo + v.replace(/\s/g, "");
+
+  return v;
+}
+
 export function CampoAnalise({ valor, onChange }: Props) {
   const ref = useRef<HTMLInputElement>(null);
+
+  const prefixoAutomatico = prefixoAnalise();
+  const guardado = limpar(valor).toUpperCase();
+  const prefixo = guardado.match(/^C\d{2}H/)?.[0] ?? prefixoAutomatico;
+  const numero = soNumeroAnalise(guardado);
 
   useEffect(() => {
     ref.current?.focus();
@@ -32,8 +52,7 @@ export function CampoAnalise({ valor, onChange }: Props) {
           <h2 className="text-lg font-semibold text-foreground">Análise</h2>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            Leia o código de barras ou QR code com o leitor, ou escreva o
-            número.
+            Diga ou escreva só o número. Ou leia o código de barras com o leitor.
           </p>
         </div>
       </div>
@@ -41,36 +60,51 @@ export function CampoAnalise({ valor, onChange }: Props) {
       <div className="space-y-2">
         <Label htmlFor="numero-analise">N.º da análise</Label>
 
-        <Input
-          id="numero-analise"
-          ref={ref}
-          autoFocus
-          autoComplete="off"
-          inputMode="text"
-          value={valor}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
+        <div className="flex items-stretch gap-2">
+          <span
+            aria-hidden="true"
+            className="flex select-none items-center rounded-md border border-input bg-muted/60 px-3 font-mono text-sm tracking-wide text-muted-foreground"
+          >
+            {prefixo}
+          </span>
 
-              const limpo = limpar(e.currentTarget.value);
-              onChange(limpo);
+          <Input
+            id="numero-analise"
+            ref={ref}
+            autoFocus
+            autoComplete="off"
+            inputMode="numeric"
+            className="font-mono"
+            value={numero}
+            onChange={(e) => onChange(compor(prefixo, e.target.value))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
 
-              if (limpo) {
-                toast.success(`Análise ${limpo} registada.`);
+                const final = compor(prefixo, e.currentTarget.value);
+                onChange(final);
+
+                if (final) {
+                  toast.success(`Análise ${final} registada.`);
+                }
               }
-            }
-          }}
-          onPaste={(e) => {
-            const colado = e.clipboardData.getData("text");
+            }}
+            onPaste={(e) => {
+              const colado = e.clipboardData.getData("text");
 
-            if (/[\r\n]/.test(colado)) {
-              e.preventDefault();
-              onChange(limpar(colado));
-            }
-          }}
-          placeholder="Aponte o leitor e dispare"
-        />
+              if (/[\r\n]/.test(colado)) {
+                e.preventDefault();
+                onChange(compor(prefixo, colado));
+              }
+            }}
+            placeholder="Só o número, por exemplo 0001"
+          />
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          O <span className="font-mono">{prefixoAutomatico}</span> é o prefixo
+          automático: C, ano e H. Só precisa de dizer o número.
+        </p>
       </div>
 
       <Button

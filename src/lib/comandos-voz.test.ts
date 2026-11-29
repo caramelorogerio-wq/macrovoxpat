@@ -74,6 +74,17 @@ describe("número de análise", () => {
     });
   });
 
+  it("aceita só o número, com o prefixo automático", () => {
+    expect(ouvir("App, análise 0001")).toEqual({
+      tipo: "analise",
+      valor: "C26H0001",
+    });
+    expect(ouvir("App, análise zero zero zero um")).toEqual({
+      tipo: "analise",
+      valor: "C26H0001",
+    });
+  });
+
   it("aceita o código soletrado", () => {
     expect(ouvir("App, análise cê vinte e seis agá zero zero zero zero")).toEqual(
       { tipo: "analise", valor: "C26H0000" },
@@ -202,7 +213,11 @@ _d("activação ditar", () => {
   });
 });
 
-import { normalizarNumeroAnalise } from "./comandos-voz";
+import {
+  normalizarNumeroAnalise,
+  prefixoAnalise,
+  soNumeroAnalise,
+} from "./comandos-voz";
 describe("formato C + ano", () => {
   it("corrige e completa o número", () => {
     expect(normalizarNumeroAnalise("SE26H0001", 2026)).toBe("C26H0001");
@@ -211,5 +226,15 @@ describe("formato C + ano", () => {
     expect(normalizarNumeroAnalise("C26H0001", 2026)).toBe("C26H0001");
     expect(normalizarNumeroAnalise("H0001", 2026)).toBe("C26H0001");
     expect(normalizarNumeroAnalise("C260001", 2026)).toBe("C26H0001");
+  });
+
+  it("basta o número: C, ano e H são automáticos", () => {
+    expect(normalizarNumeroAnalise("0001", 2026)).toBe("C26H0001");
+    expect(normalizarNumeroAnalise("7", 2026)).toBe("C26H7");
+    expect(normalizarNumeroAnalise("", 2026)).toBe("");
+    expect(prefixoAnalise(2026)).toBe("C26H");
+    expect(soNumeroAnalise("C26H0001")).toBe("0001");
+    expect(soNumeroAnalise("0001")).toBe("0001");
+    expect(soNumeroAnalise("")).toBe("");
   });
 });
