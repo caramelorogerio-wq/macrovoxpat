@@ -9,6 +9,7 @@ import {
   Save,
   LogOut,
   Trash2,
+  Pencil,
   Sparkles,
   Loader2,
   Brain,
@@ -74,6 +75,8 @@ import {
   transcribeAudio,
 } from "@/lib/transcribe.functions";
 import { normalizarDitado } from "@/lib/normalizar-ditado";
+import { aplicarCorreccoesDitado } from "@/lib/correccoes-ditado";
+import { comSessao } from "@/lib/sessao";
 import {
   optimizeReport,
 } from "@/lib/transcribe.functions";
@@ -194,6 +197,8 @@ function AppPage() {
   const [termos, setTermos] = useState<Termo[]>([]);
 
   const [aprendizagem, setAprendizagem] = useState(true);
+  const vocabularioDitadoRef = useRef({ termos, aprendizagem });
+  vocabularioDitadoRef.current = { termos, aprendizagem };
 
   const [configRetencao, setConfigRetencao] =
     useState<ConfiguracaoRetencao>({
@@ -540,14 +545,18 @@ function AppPage() {
       }
 
       // Remove a palavra de paragem final ("parar", "stop"…) do ditado.
-      const textoDitado = normalizarDitado(
+      const vocabularioActual = vocabularioDitadoRef.current;
+      const corrigido = aplicarCorreccoesDitado(
         resultado.text
           .replace(
             /[\s,.;:-]*\b(?:app[,\s]+)?(?:parar|para|p[aá]ra|stop|terminar|termina|fim d[eo] ditado)\s*[.!?]*\s*$/i,
             "",
           )
           .trim() || resultado.text,
+        vocabularioActual.termos,
+        vocabularioActual.aprendizagem,
       );
+      const textoDitado = normalizarDitado(corrigido.texto);
 
       // A amostra fixada quando a gravação começou tem prioridade.
       const alvoId = alvoGravacaoRef.current ?? amostraActiva.id;
@@ -568,7 +577,9 @@ function AppPage() {
 
 
       toast.success(
-        "Transcrição concluída.",
+        corrigido.substituicoes > 0
+          ? `Transcrição concluída — ${corrigido.substituicoes} substituição(ões) do vocabulário aplicada(s).`
+          : "Transcrição concluída.",
       );
 
       if (/\bamostra\b/i.test(textoDitado)) {
@@ -781,6 +792,31 @@ function AppPage() {
       }
     } catch {
       /* silencioso */
+    }
+  };
+
+  const [editarId, setEditarId] = useState<string | null>(null);
+  const [editarTermo, setEditarTermo] = useState("");
+  const [editarDe, setEditarDe] = useState("");
+  const [aGuardarTermo, setAGuardarTermo] = useState(false);
+  const guardarEdicao = async () => {
+    const id = editarId;
+    const termo = editarTermo.trim();
+    if (!id || !termo || aGuardarTermo) return;
+    const de = editarDe.trim() || null;
+    setAGuardarTermo(true);
+    try {
+      const { error } = await comSessao(() => supabase.from("termos_aprendidos")
+        .update({ termo, correcao_de: de }).eq("id", id));
+      if (error) throw error;
+      setTermos(lista => lista.map(t => t.id === id ? { ...t, termo, correcao_de: de } : t));
+      setEditarId(null);
+      toast.success("Termo atualizado.");
+      void actualizarContexto();
+    } catch {
+      toast.error("Não foi possível guardar a alteração.");
+    } finally {
+      setAGuardarTermo(false);
     }
   };
 
@@ -1301,7 +1337,7 @@ function AppPage() {
 
       // Modo guiado do resumo técnico: respostas curtas, sem dizer "App".
       const campo = campoResumoRef.current;
-      if (campo && !aGravarRef.current && corpo === null) {
+      if (campo && !aGravarRef.current) {
         const r = interpretarRespostaResumo(campo, transcript);
         if (!r) {
           toast.error(
@@ -1648,6 +1684,17 @@ function AppPage() {
                 ) : (
                   <div className="space-y-2">
                     {termos.map((termo) => (
+                      editarId === termo.id ? (
+                        <form key={termo.id} className="space-y-2 rounded-md border border-primary bg-secondary/50 p-2"
+                          onSubmit={e => { e.preventDefault(); void guardarEdicao(); }}>
+                          <Input value={editarTermo} onChange={e => setEditarTermo(e.target.value)} aria-label="Editar termo correto" autoFocus disabled={aGuardarTermo} />
+                          <Input value={editarDe} onChange={e => setEditarDe(e.target.value)} aria-label="Editar quando ouvir" placeholder="Quando ouvir… (opcional)" disabled={aGuardarTermo} />
+                          <div className="flex gap-2">
+                            <Button type="submit" size="sm" className="flex-1" disabled={!editarTermo.trim() || aGuardarTermo}>Guardar</Button>
+                            <Button type="button" size="sm" variant="outline" className="flex-1" disabled={aGuardarTermo} onClick={() => setEditarId(null)}>Cancelar</Button>
+                          </div>
+                        </form>
+                      ) : (
                       <div
                         key={termo.id}
                         className="flex items-center gap-3 rounded-md border border-border bg-secondary/50 px-3 py-2"
@@ -1670,6 +1717,11 @@ function AppPage() {
                           )}
                         </div>
 
+                        <Button type="button" variant="ghost" size="icon" className="shrink-0"
+                          aria-label={`Editar ${termo.termo}`} title="Editar termo"
+                          onClick={() => { setEditarId(termo.id); setEditarTermo(termo.termo); setEditarDe(termo.correcao_de ?? ""); }}>
+                          <Pencil className="size-4" />
+                        </Button>
                         <button
                           type="button"
                           onClick={() =>
@@ -1682,6 +1734,7 @@ function AppPage() {
                           <Trash2 className="size-4" />
                         </button>
                       </div>
+                      )
                     ))}
                   </div>
                 )

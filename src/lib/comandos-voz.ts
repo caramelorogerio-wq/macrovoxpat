@@ -201,6 +201,8 @@ const VARIANTES_ACTIVACAO = [
   "patologia geral app",
   "patologia geral",
   "patologia",
+  "ditado",
+  "ditados",
   "ditar",
   "dita",
   "dite",
@@ -779,7 +781,7 @@ export const PALAVRAS_PARAGEM = [
  * palavra de paragem (com ou sem "app" à frente).
  */
 export function ehParagemDirecta(texto: string): boolean {
-  const t = normalizar(texto).replace(/^(app|comando|ditar|patologia)[,\s]+/, "").trim();
+  const t = normalizar(texto).replace(/^(app|comando|ditado|ditados|ditar|patologia)[,\s]+/, "").trim();
   if (!t) return false;
   return PALAVRAS_PARAGEM.some((p) => normalizar(p) === t);
 }

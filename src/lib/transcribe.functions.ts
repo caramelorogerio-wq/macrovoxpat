@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { construirPistasMacroscopia } from "./pistas-macroscopia";
 
 import {
   VOCABULARIO,
@@ -46,7 +47,7 @@ export const transcribeAudio = createServerFn({ method: "POST" })
       body: JSON.stringify({
         audioBase64: data.audioBase64,
         format: data.format,
-        ...(data.pistas ? { pistas: data.pistas } : {}),
+        pistas: construirPistasMacroscopia(data.pistas),
       }),
     });
 
