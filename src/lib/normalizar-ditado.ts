@@ -5,48 +5,83 @@
  */
 const NUM = String.raw`\d+(?:[.,]\d+)?`;
 
+const UNIDADES: Record<string, number> = {
+  zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5,
+  seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13,
+  catorze: 14, quatorze: 14, quinze: 15, dezasseis: 16, dezesseis: 16,
+  dezassete: 17, dezessete: 17, dezoito: 18, dezanove: 19, dezenove: 19,
+  vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50,
+};
+
+function numeroExtenso(frase: string): number {
+  return frase
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .split(/\s+e\s+|\s+/)
+    .reduce((soma, p) => soma + (UNIDADES[p] ?? 0), 0);
+}
+
 export function normalizarDitado(texto: string): string {
   let t = texto;
 
-  // Números por extenso (0–10) → algarismos, só em contextos clínicos
-  const W = String.raw`(?:zero|uma|um|duas|dois|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez)`;
-  const N = String.raw`(?:\d+(?:[.,]\d+)?|${W})`;
-  const UNI = String.raw`(?:mil[ií]metros?|mm|cent[ií]metros?|cm|gramas?|g)`;
-  const CONT = String.raw`(?:fragmentos?|pe[çc]as?|fusos?|blocos?|cortes?|n[óo]dulos?|les[ãa]o|les[õo]es|quistos?|cassetes?|cassettes?|l[âa]minas?|amostras?)`;
-  const ID = String.raw`(?:amostras?|blocos?|fragmentos?|l[âa]minas?|cassetes?|cassettes?|cortes?)`;
-  const dig = (w: string) => numero(w);
-  const nw = (re: string, f: (...a: string[]) => string) => {
-    t = t.replace(new RegExp(re, "gi"), f as never);
-  };
-  // Decimais falados: "zero vírgula cinco" → 0,5
-  nw(String.raw`\b(${N})\s*,?\s+v[ií]rgula\s+(\d+|${W})\b`, (_m, a, b) => `${dig(a)},${dig(b)}`);
-  // "0, 5 mm" → "0,5 mm"
-  t = t.replace(/\b(\d+),\s+(\d+)(?=\s*(?:mm|cm|g|mil[ií]metros?|cent[ií]metros?|gramas?|por|x|×|vezes)\b)/gi, "$1,$2");
-  // Intervalos: "blocos um a três", "de um a três blocos"
-  nw(String.raw`\b(${ID})\s+(${N})\s+(a|e)\s+(${N})\b`, (_m, l, a, c, b) => `${l} ${dig(a)} ${c} ${dig(b)}`);
-  nw(String.raw`\bde\s+(${N})\s+a\s+(${N})(?=\s+${CONT}\b)`, (_m, a, b) => `de ${dig(a)} a ${dig(b)}`);
-  // Dimensões: palavra antes/depois de "por"
-  for (let i = 0; i < 3; i++) {
-    nw(String.raw`\b(${W})\s+(?=(?:por|x|vezes)\s+${N}\b)`, (_m, a) => `${dig(a)} `);
-    nw(String.raw`(\d\s+(?:por|x|vezes)\s+)(${W})\b`, (_m, p, a) => `${p}${dig(a)}`);
+  // Decimais falados: "zero vírgula cinco" → 0,5 e "0, 5 mm" → "0,5 mm"
+  {
+    const W0 = String.raw`(?:zero|uma|um|duas|dois|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|\d+)`;
+    t = t.replace(new RegExp(String.raw`\b(${W0})\s*,?\s+v[ií]rgula\s+(${W0})\b`, "gi"),
+      (_m, a: string, b: string) => `${/^\d+$/.test(a) ? a : numeroExtenso(a)},${/^\d+$/.test(b) ? b : numeroExtenso(b)}`);
+    t = t.replace(/\b(\d+),\s+(\d+)(?=\s*(?:mm|cm|g|mil[ií]metros?|cent[ií]metros?|gramas?|por|x|×|vezes)\b)/gi, "$1,$2");
+    // Intervalos: "blocos um a três"
+    t = t.replace(new RegExp(String.raw`\b(amostras?|blocos?|fragmentos?|l[âa]minas?|cassetes?|cortes?)\s+(${W0})\s+(a|e)\s+(${W0})\b`, "gi"),
+      (_m, l: string, a: string, c: string, b: string) => `${l} ${/^\d+$/.test(a) ? a : numeroExtenso(a)} ${c} ${/^\d+$/.test(b) ? b : numeroExtenso(b)}`);
   }
-  // Antes de unidades e contagens
-  nw(String.raw`\b(${W})\s+(?=${UNI}\b)`, (_m, a) => `${dig(a)} `);
-  nw(String.raw`\b(${W})\s+(?=${CONT}\b)`, (_m, a) => (/^zero$/i.test(a) ? `${a} ` : `${dig(a)} `));
-  // Após identificadores: "amostra dois" → amostra 2
-  nw(String.raw`\b(${ID})\s+(${W})\b`, (_m, l, a) => (/^zero$/i.test(a) ? `${l} ${a}` : `${l} ${dig(a)}`));
 
-  // Parêntesis e travessão ditados
+  // "um"/"uma" → 1 antes de unidades, dimensões e contagens clínicas
+  const UNI = String.raw`(?:mil[ií]metros?|mm|cent[ií]metros?|cm)`;
+  const CONT = String.raw`(?:fragmentos?|pe[çc]as?|fusos?|blocos?|cortes?|n[óo]dulos?|les[ãa]o|les[õo]es|quistos?|cassetes?|l[âa]minas?)`;
+  t = t.replace(new RegExp(String.raw`\b(um|uma)\s+(?=${UNI}\b)`, "gi"), "1 ");
+  t = t.replace(new RegExp(String.raw`\b(um|uma)\s+(?=(?:por|x|vezes)\s+(?:\d|um\b|uma\b))`, "gi"), "1 ");
+  t = t.replace(new RegExp(String.raw`(\d\s+(?:por|x|vezes)\s+)(?:um|uma)\b`, "gi"), "$11");
+  t = t.replace(new RegExp(String.raw`\b(um|uma)\s+(?=${CONT}\b)`, "gi"), "1 ");
+  t = t.replace(/\b(amostra|bloco|fragmento|l[âa]mina)\s+(?:um|uma)\b/gi, "$1 1");
+
+  // Números por extenso → algarismos, só em contexto clínico
+  // (antes/depois de "por", unidades, contagens, traço ou numeração "1-").
+  const NW = String.raw`(?:(?:vinte|trinta|quarenta|cinquenta)(?:\s+e\s+(?:um|uma|dois|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove))?|zero|um|uma|dois|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezasseis|dezesseis|dezassete|dezessete|dezoito|dezanove|dezenove)`;
+  // Pausas do transcritor não impedem a numeração: "dois, traço".
+  t = t.replace(new RegExp(String.raw`\b(${NW})\b(?=[\s,]+(?:tra[çc]o|trav[ée]ss[ãa]o|h[íi]fen)\b)`, "gi"), (n) => String(numeroExtenso(n)));
+  const ctxDepois = String.raw`(?=\s*(?:-|\s(?:por|x|vezes|tra[çc]o|trav[ée]ss[ãa]o|h[íi]fen)\b|\s+${UNI}\b|\s+${CONT}\b|\s+(?:gramas?|g)\b))`;
+  t = t.replace(new RegExp(String.raw`\b(${NW})\b${ctxDepois}`, "gi"), (m) => String(numeroExtenso(m)));
+  t = t.replace(new RegExp(String.raw`(\d\s*(?:por|x|vezes|×)\s*)(${NW})\b`, "gi"), (_m, a, n) => a + numeroExtenso(n));
+  t = t.replace(new RegExp(String.raw`(\d\s*(?:por|x|vezes|×)\s*)(${NW})\b`, "gi"), (_m, a, n) => a + numeroExtenso(n));
+  t = t.replace(new RegExp(String.raw`\b(amostra|bloco|fragmento|l[âa]mina|frasco|cassete|n[úu]mero)\s+(${NW})\b`, "gi"), (_m, a, n) => `${a} ${numeroExtenso(n)}`);
+
+  // Traço ditado: "1 traço" → "1-"; restantes → " - "
+  t = t.replace(/(\d)\s*,?\s*\b(?:tra[çc]o|trav[ée]ss[ãa]o|h[íi]fen)\b[\s,]*/gi, "$1- ");
+  t = t.replace(/[\s,]*\b(?:tra[çc]o|trav[ée]ss[ãa]o|h[íi]fen)\b[\s,]*/gi, " - ");
+  t = t.replace(/(^|\n|[.]\s+)(\d+)\s+-\s+/g, "$1$2- ");
+
+  // Parêntesis ditados
   t = t.replace(/[\s]*\b(?:abrir|abre|abrindo)\s+par[êe]ntes[ei]s\b[\s,:;]*/gi, " (");
   t = t.replace(/[\s,]*\b(?:fechar|fecha|fechando)\s+par[êe]ntes[ei]s\b/gi, ") ");
-  t = t.replace(/\s*\b(?:tra[çc]o|travess[ãa]o)\b\s*/gi, " - ");
 
   // Gramas
   t = t.replace(/\b(\d+(?:[.,]\d+)?)\s*gramas?\b/gi, "$1 g");
 
   // Aspas ditadas
-  t = t.replace(/[\s]*\b(?:abrir|abre|abrindo)\s+aspas\b[\s,:;]*/gi, ' "');
-  t = t.replace(/[\s,]*\b(?:fechar|fecha|fechando)\s+aspas\b/gi, '" ');
+  t = t.replace(/[\s,]*\b(?:abrir|abre|abrindo|abra|abro|abri)\s+(?:as\s+)?aspas\b[\s,.:;]*/gi, ' "');
+  t = t.replace(/[\s,.]*\b(?:fechar|fecha|fechando|feche|fecho|fechei)\s+(?:as\s+)?aspas\b/gi, '" ');
+  t = t.replace(/[\s,]*\b(?:entre\s+)?aspas\b[\s,]*/gi, ' " ');
+
+  // Só identifica o número repetido num título após uma numeração explícita.
+  // Não adivinha números em citações nem insere traços em texto clínico livre.
+  t = t.replace(
+    new RegExp(String.raw`(^|\n|\.\s+)(\d+)-\s*"\s*(${NW}|\d+)\s*,\s*([^"\n]+)"\s*-\s*([a-zà-ÿ])`, "gi"),
+    (original, inicio: string, numero: string, repetido: string, titulo: string, letra: string) => {
+      const valor = /^\d+$/.test(repetido) ? Number(repetido) : numeroExtenso(repetido);
+      if (valor !== Number(numero)) return original;
+      return `${inicio}${numero}- "${valor}- ${titulo.trim()}" - ${letra.toUpperCase()}`;
+    },
+  );
+  t = t.replace(/("\s*-\s*)([a-zà-ÿ])/gi, (_m, prefixo: string, letra: string) => prefixo + letra.toUpperCase());
 
   // Unidades
   t = t.replace(/\b(\d+(?:[.,]\d+)?)\s*(?:mil[ií]metros?)\b/gi, "$1 mm");
@@ -68,11 +103,11 @@ export function normalizarDitado(texto: string): string {
   t = t.replace(/[\s,]*\bv[ií]rgula\b[\s,]*/gi, ", ");
 
   // Limpeza de espaços e sinais duplicados
-  t = t.replace(/[ \t]+([.,;:)])/g, "$1");
   t = t.replace(/\s+([.,;:])/g, "$1");
   t = t.replace(/([.,;:])(?:\s*[.,])+/g, "$1");
   t = t.replace(/[ \t]{2,}/g, " ");
   t = t.replace(/^[\s.,;:]+/, "");
+  t = t.replace(/[ \t]+([)])/g, "$1");
   t = t.replace(/[ \t]*\n[ \t]*/g, "\n");
   t = t.replace(/\n[.,;:\s]*\n/g, "\n");
   // Parêntesis: sem espaços por dentro; fecha o que ficar aberto
@@ -86,15 +121,8 @@ export function normalizarDitado(texto: string): string {
   // Maiúscula após ponto e no início
   t = t.replace(/(^|[.]\s+|\n)([a-zà-ÿ])/g, (_m, p, c) => p + c.toUpperCase());
 
+  // Maiúscula a seguir à numeração "1- "
+  t = t.replace(/(^|\n|[.]\s+)(\d+- )([a-zà-ÿ])/g, (_m, p, n, c) => p + n + c.toUpperCase());
+
   return t.trim();
-}
-
-const NUMEROS: Record<string, number> = {
-  zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4,
-  cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10,
-};
-
-function numero(w: string): string {
-  const k = w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  return k in NUMEROS ? String(NUMEROS[k]) : w;
 }

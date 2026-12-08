@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Stethoscope, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -160,6 +160,14 @@ function AuthPage() {
           >
             {modo === "entrar" ? "Não tem conta? Registe-se" : "Já tem conta? Iniciar sessão"}
           </button>
+
+          <p className="text-center text-xs text-muted-foreground">
+            Ao entrar, aceita a{" "}
+            <Link to="/privacidade" className="underline">
+              Política de Privacidade
+            </Link>
+            . Use apenas casos fictícios, sem dados de doentes reais.
+          </p>
         </form>
       </div>
     </div>
