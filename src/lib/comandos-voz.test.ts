@@ -238,3 +238,25 @@ describe("formato C + ano", () => {
     expect(soNumeroAnalise("")).toBe("");
   });
 });
+
+
+describe("ordens directas sem prefixo", () => {
+  it.each([
+    ["amostra dois", { tipo: "ir-amostra", indice: 2 }],
+    ["apagar amostra", { tipo: "apagar-amostra" }],
+    ["novo relatório", { tipo: "novo-relatorio" }],
+    ["terminar sessão", { tipo: "sair" }],
+    ["sim", { tipo: "confirmar" }],
+    ["confirmar", { tipo: "confirmar" }],
+    ["não", { tipo: "cancelar" }],
+    ["cancelar", { tipo: "cancelar" }],
+    ["repetir", { tipo: "repetir" }],
+    ["ajuda", { tipo: "ajuda" }],
+    ["abrir diagrama", { tipo: "diagrama", aberto: true }],
+    ["fechar diagrama", { tipo: "diagrama", aberto: false }],
+    ["bloco um antro", { tipo: "legenda-bloco", blocos: [1], descricao: "Antro" }],
+    ["análise 0001", { tipo: "analise", valor: `${prefixoAnalise()}0001` }],
+  ])("aceita %s", (frase, esperado) => {
+    expect(ouvir(frase as string)).toEqual(esperado);
+  });
+});

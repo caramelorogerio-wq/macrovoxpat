@@ -1122,7 +1122,7 @@ function AppPage() {
 
           // Escuta reactivada: o comando de paragem tem de continuar a funcionar.
           setVozSuspensa(false);
-          toast.success("A gravar — diga \"Comando, parar\" (ou Esc).");
+          toast.success("A gravar — diga \"parar\" (ou Esc).");
         })();
         break;
       }
@@ -1322,7 +1322,7 @@ function AppPage() {
         if (/^(nao|cancelar|não|nope)$/.test(t)) {
           setSugestoes([]);
           falhasSeguidasRef.current = 0;
-          toast.info("Sugestão ignorada. Diga \"Comando, ajuda\" para ver os comandos.");
+          toast.info("Sugestão ignorada. Diga \"ajuda\" para ver os comandos.");
           return;
         }
       }
@@ -1381,26 +1381,11 @@ function AppPage() {
         return;
       }
 
-      if (corpo === null) {
-        // Fora da gravação, comandos directos sem "App" (só não destrutivos).
-        if (aGravarRef.current) return; // ditado normal
-        const directo = interpretarComando(transcript);
-        if (
-          directo &&
-          (COMANDOS_IMEDIATOS.has(directo.tipo) || directo.tipo === "analise")
-        ) {
-          falhasSeguidasRef.current = 0;
-          setSugestoes([]);
-          executar(directo);
-        }
-        return;
-      }
-
-      const comando = interpretarComando(corpo);
+      const comando = interpretarComando(corpo ?? transcript);
       if (!comando) {
         if (aGravarRef.current) return; // ditado em curso: ignorar ruído
 
-        const sugestoesOuvidas = sugerirComandos(corpo);
+        const sugestoesOuvidas = sugerirComandos(corpo ?? transcript);
         const primeira = sugestoesOuvidas[0];
         if (primeira && primeira.score >= 0.9) {
           falhasSeguidasRef.current = 0;

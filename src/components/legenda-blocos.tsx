@@ -139,7 +139,7 @@ export function LegendaBlocos({
       {linhas.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           Carregue no microfone e dite &quot;bloco um margem proximal&quot;, ou
-          em mãos livres &quot;App, bloco um margem proximal&quot;.
+          em mãos livres diga também &quot;bloco um margem proximal&quot;.
         </p>
       ) : (
         <ul className="space-y-2">

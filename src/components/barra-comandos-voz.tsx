@@ -54,9 +54,10 @@ export function BarraComandosVoz({
           </h2>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            Diga <strong>&quot;Comando&quot;</strong> seguido da ordem — por
-            exemplo, &quot;Comando, exportar&quot;. Sem gravar, basta dizer &quot;exportar&quot; ou &quot;resumo técnico&quot;. (&quot;App&quot;, &quot;Ditar&quot; e &quot;Patologia&quot;
-            também continuam a funcionar.)
+            Diga directamente a ordem — por exemplo, &quot;exportar&quot;,
+            &quot;amostra dois&quot; ou &quot;análise 0001&quot;. A gravar, diga
+            &quot;parar&quot;. Os prefixos &quot;Comando&quot;, &quot;App&quot;,
+            &quot;Ditar&quot; e &quot;Patologia&quot; continuam a funcionar.
           </p>
         </div>
 
@@ -128,16 +129,16 @@ export function BarraComandosVoz({
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                Diga <strong>&quot;Comando, repetir&quot;</strong> para tentar de novo,
-                ou <strong>&quot;Comando, ajuda&quot;</strong> para ver todos os comandos.
+                Diga <strong>&quot;repetir&quot;</strong> para tentar de novo,
+                ou <strong>&quot;ajuda&quot;</strong> para ver todos os comandos.
               </p>
             </div>
           )}
 
           {pendente && (
             <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground">
-              {pendente} — diga <strong>&quot;Comando, confirmar&quot;</strong> ou{" "}
-              <strong>&quot;Comando, cancelar&quot;</strong>.
+              {pendente} — diga <strong>&quot;confirmar&quot;</strong> ou{" "}
+              <strong>&quot;cancelar&quot;</strong>.
             </p>
           )}
 

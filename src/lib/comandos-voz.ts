@@ -2,9 +2,9 @@
  * Reconhecimento de comandos de voz em pt-PT para o fluxo de Patologia Geral.
  *
  * Cada frase captada pelo navegador é normalizada (sem acentos, sem
- * pontuação) e comparada com os padrões abaixo. Só as frases iniciadas pela
- * palavra de activação ("App") são tratadas como comando — tudo o resto
- * é ditado normal e é ignorado por este módulo.
+ * pontuação) e comparada com os padrões abaixo. As ordens podem ser ditas
+ * directamente; os prefixos continuam disponíveis. Durante a gravação,
+ * a aplicação aceita apenas a ordem de paragem.
  */
 
 export type ResumoComando = {
@@ -256,14 +256,14 @@ const limparFillers = (t: string) => {
   return saida;
 };
 
-/** Devolve o texto do comando quando a frase começa pela palavra de activação. */
+/** Remove um prefixo opcional ou devolve a ordem directa normalizada. */
 export function extrairComando(frase: string): string | null {
   const n = normalizar(frase);
   for (const v of VARIANTES_ACTIVACAO) {
     if (n === v) return "";
     if (n.startsWith(`${v} `)) return n.slice(v.length + 1).trim();
   }
-  return null;
+  return n;
 }
 
 const numeroDe = (palavra: string | undefined): number | undefined => {
@@ -729,7 +729,7 @@ export function interpretarComando(texto: string): Comando | null {
     return { tipo: "sair" };
 
   // Tolerância final: frases com palavras a mais ("parar a gravação já", …).
-  if (/\b(parar|pare|para|terminar|termina|termine|stop|fim)\b/.test(t))
+  if (/^(parar|pare|para|terminar|termina|termine|stop|fim)(?: a gravacao| o ditado| de ditar)?$/.test(t))
     return { tipo: "parar-gravacao" };
 
   if (/\b(iniciar|comecar|inicia|comeca)\b.*\b(gravacao|gravar|ditado)\b/.test(t))
@@ -740,34 +740,34 @@ export function interpretarComando(texto: string): Comando | null {
 
 /** Lista mostrada no diálogo de ajuda. */
 export const LISTA_COMANDOS: { dizer: string; faz: string }[] = [
-  { dizer: "Comando, análise <número>", faz: "Preenche o n.º da análise" },
+  { dizer: "análise <número>", faz: "Preenche o n.º da análise" },
   {
-    dizer: "Comando, análise dê eme pê traço zero zero um",
-    faz: "Códigos ditados letra a letra, com traço ou barra",
+    dizer: "análise zero zero zero um",
+    faz: "Dita só o número; C + ano + H são automáticos",
   },
 
-  { dizer: "Comando, iniciar gravação", faz: "Começa a gravar" },
-  { dizer: "Comando, parar", faz: "Pára e transcreve" },
-  { dizer: "Comando, nova amostra", faz: "Cria uma amostra" },
-  { dizer: "Comando, amostra dois", faz: "Muda para essa amostra" },
-  { dizer: "Comando, apagar amostra", faz: "Remove a amostra activa (confirmar)" },
-  { dizer: "Comando, separar amostras", faz: "Separa o ditado em amostras" },
-  { dizer: "Comando, bloco um margem proximal", faz: "Escreve a legenda desse bloco" },
-  { dizer: "Comando, legenda blocos dois a quatro parede posterior", faz: "Mesma legenda para vários blocos" },
-  { dizer: "Comando, apagar legenda bloco três", faz: "Remove a legenda desse bloco" },
-  { dizer: "Comando, abrir diagrama", faz: "Mostra o esquema do órgão" },
-  { dizer: "Comando, fechar diagrama", faz: "Esconde o esquema" },
-  { dizer: "Comando, otimizar", faz: "Otimiza o relatório com IA" },
-  { dizer: "Comando, guardar", faz: "Guarda o relatório" },
-  { dizer: "Comando, exportar", faz: "Gera o ficheiro Word" },
-  { dizer: "Comando, copiar", faz: "Copia o texto" },
-  { dizer: "Comando, repetir", faz: "Repete a última frase ouvida" },
-  { dizer: "Comando, novo relatório", faz: "Limpa tudo (confirmar)" },
-  { dizer: "Comando, terminar sessão", faz: "Sai da conta (confirmar)" },
-  { dizer: "Comando, resumo técnico", faz: "Preenche o resumo passo a passo" },
+  { dizer: "iniciar gravação", faz: "Começa a gravar" },
+  { dizer: "parar", faz: "Pára e transcreve" },
+  { dizer: "nova amostra", faz: "Cria uma amostra" },
+  { dizer: "amostra dois", faz: "Muda para essa amostra" },
+  { dizer: "apagar amostra", faz: "Remove a amostra activa (confirmar)" },
+  { dizer: "separar amostras", faz: "Separa o ditado em amostras" },
+  { dizer: "bloco um margem proximal", faz: "Escreve a legenda desse bloco" },
+  { dizer: "legenda blocos dois a quatro parede posterior", faz: "Mesma legenda para vários blocos" },
+  { dizer: "apagar legenda bloco três", faz: "Remove a legenda desse bloco" },
+  { dizer: "abrir diagrama", faz: "Mostra o esquema do órgão" },
+  { dizer: "fechar diagrama", faz: "Esconde o esquema" },
+  { dizer: "otimizar", faz: "Otimiza o relatório com IA" },
+  { dizer: "guardar", faz: "Guarda o relatório" },
+  { dizer: "exportar", faz: "Gera o ficheiro Word" },
+  { dizer: "copiar", faz: "Copia o texto" },
+  { dizer: "repetir", faz: "Repete a última frase ouvida" },
+  { dizer: "novo relatório", faz: "Limpa tudo (confirmar)" },
+  { dizer: "terminar sessão", faz: "Sai da conta (confirmar)" },
+  { dizer: "resumo técnico", faz: "Preenche o resumo passo a passo" },
   { dizer: "3 fragmentos · 2 blocos · seccionado · inclusão total", faz: "Atalhos do resumo" },
-  { dizer: "Sem gravar: análise 0001, exportar, otimizar, copiar…", faz: "Funcionam sem dizer «Comando»" },
-  { dizer: "Comando, ajuda", faz: "Mostra esta lista" },
+  { dizer: "confirmar / sim · cancelar / não", faz: "Responde à confirmação de uma acção" },
+  { dizer: "ajuda", faz: "Mostra esta lista" },
 ];
 
 /** Palavras que param a gravação mesmo sem a palavra de activação. */
