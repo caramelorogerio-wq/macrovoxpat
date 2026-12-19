@@ -2,6 +2,7 @@ import { Headphones, HelpCircle, Radio } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { TesteComandosVoz } from "@/components/teste-comandos-voz";
 import { LISTA_COMANDOS, type SugestaoComando } from "@/lib/comandos-voz";
 
 type Props = {
@@ -165,6 +166,7 @@ export function BarraComandosVoz({
           )}
         </div>
       )}
+      <TesteComandosVoz ocupado={activo || aGravar} />
     </section>
   );
 }
